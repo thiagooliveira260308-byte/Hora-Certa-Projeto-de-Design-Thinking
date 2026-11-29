@@ -1,0 +1,1778 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="description" content="Hora Certa — Assistente acessível de saúde, lembrete de medicamentos e consultas focado em idosos e cuidadores.">
+  <meta name="theme-color" content="#0B6B5F">
+  <title>Hora Certa — Assistente de Saúde e Medicamentos</title>
+
+  <!-- Tipografia Atkinson Hyperlegible (desenvolvida para máxima legibilidade) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+
+  <style>
+    /* ==========================================================================
+       1. VARIÁVEIS DE DESIGN E TEMAS (ALTO CONTRASTE WCAG AAA)
+       ========================================================================== */
+    :root {
+      color-scheme: light dark;
+
+      /* Paleta Modo Claro (Padrão) */
+      --bg-stage: #DCE5EC;
+      --bg-app: #F4F7FA;
+      --bg-card: #FFFFFF;
+      --bg-subtle: #E6EEF5;
+      --text-main: #0D2136;
+      --text-muted: #42586E;
+      --border-color: #B8C9D9;
+
+      /* Cores de Ação e Status */
+      --primary: #0B6B5F;
+      --primary-hover: #08544B;
+      --primary-text: #FFFFFF;
+      --danger: #B3261E;
+      --danger-bg: #FDECEA;
+      --warn-text: #7A4100;
+      --warn-bg: #FFF0D4;
+      --focus-ring: #D97706;
+
+      /* Tipografia e Espaçamento */
+      --font-main: "Atkinson Hyperlegible", system-ui, -apple-system, sans-serif;
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --shadow-card: 0 4px 12px rgba(13, 33, 54, 0.06);
+      --shadow-phone: 0 20px 50px rgba(13, 33, 54, 0.15);
+    }
+
+    /* Suporte automático ao tema escuro do sistema */
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg-stage: #070E16;
+        --bg-app: #0E1A26;
+        --bg-card: #162738;
+        --bg-subtle: #1F354B;
+        --text-main: #F4F8FB;
+        --text-muted: #B4C6D8;
+        --border-color: #324A63;
+
+        --primary: #4FD1B8;
+        --primary-hover: #6CE0C9;
+        --primary-text: #04211C;
+        --danger: #F28B82;
+        --danger-bg: #3C1614;
+        --warn-text: #FFD084;
+        --warn-bg: #3B290A;
+        --focus-ring: #FBBF24;
+        --shadow-card: 0 4px 14px rgba(0, 0, 0, 0.35);
+      }
+    }
+
+    /* Alternância manual forçada para Modo Escuro */
+    :root[data-theme="dark"] {
+      --bg-stage: #070E16;
+      --bg-app: #0E1A26;
+      --bg-card: #162738;
+      --bg-subtle: #1F354B;
+      --text-main: #F4F8FB;
+      --text-muted: #B4C6D8;
+      --border-color: #324A63;
+
+      --primary: #4FD1B8;
+      --primary-hover: #6CE0C9;
+      --primary-text: #04211C;
+      --danger: #F28B82;
+      --danger-bg: #3C1614;
+      --warn-text: #FFD084;
+      --warn-bg: #3B290A;
+      --focus-ring: #FBBF24;
+      --shadow-card: 0 4px 14px rgba(0, 0, 0, 0.35);
+    }
+
+    /* ==========================================================================
+       2. RESET E ESTRUTURA BASE RESPONSIVA
+       ========================================================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      font-family: var(--font-main);
+      background-color: var(--bg-stage);
+      color: var(--text-main);
+      -webkit-tap-highlight-color: transparent;
+      line-height: 1.4;
+    }
+
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    /* Moldura do Aplicativo (Tela cheia no celular, centralizado no desktop) */
+    .app-shell {
+      width: 100%;
+      max-width: 460px;
+      height: 100%;
+      background-color: var(--bg-app);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+      padding-top: env(safe-area-inset-top, 0px);
+    }
+
+    @media (min-width: 520px) {
+      .app-shell {
+        height: min(860px, 95vh);
+        border-radius: 32px;
+        border: 2px solid var(--border-color);
+        box-shadow: var(--shadow-phone);
+      }
+    }
+
+    /* Foco visível robusto para navegação por teclado e leitores de tela */
+    button:focus-visible,
+    input:focus-visible,
+    select:focus-visible,
+    [role="tab"]:focus-visible {
+      outline: 4px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+
+    /* ==========================================================================
+       3. CABEÇALHO E BARRA SUPERIOR
+       ========================================================================== */
+    .app-header {
+      padding: 18px 20px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      background-color: var(--bg-app);
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .header-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .header-date {
+      font-size: 16px;
+      color: var(--text-muted);
+      margin: 0 0 2px;
+      text-transform: capitalize;
+    }
+
+    .header-greeting {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--primary);
+      margin: 0;
+    }
+
+    .header-title {
+      font-size: 28px;
+      font-weight: 700;
+      margin: 4px 0 0;
+      line-height: 1.15;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      width: 52px;
+      height: 52px;
+      border-radius: 14px;
+      border: 2px solid var(--border-color);
+      background-color: var(--bg-card);
+      color: var(--text-main);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.1s ease, background-color 0.15s ease;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* ==========================================================================
+       4. ÁREA PRINCIPAL E PAINÉIS DE ABAS
+       ========================================================================== */
+    .app-main {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px 20px 24px;
+      scroll-behavior: smooth;
+    }
+
+    .tab-panel {
+      display: none;
+      animation: fadeIn 0.2s ease-out;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ==========================================================================
+       5. CARTÕES, PROGRESSO E ILUSTRAÇÕES DE REMÉDIOS
+       ========================================================================== */
+    .card {
+      background-color: var(--bg-card);
+      border: 2px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow-card);
+    }
+
+    /* Barra de Progresso Diário */
+    .progress-card {
+      padding: 16px 20px;
+      background-color: var(--bg-subtle);
+      border-color: var(--border-color);
+    }
+
+    .progress-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 19px;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 16px;
+      background-color: var(--bg-card);
+      border-radius: 999px;
+      border: 2px solid var(--border-color);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background-color: var(--primary);
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+
+    /* Destaque do Próximo Medicamento */
+    .next-med-badge {
+      display: inline-block;
+      background-color: var(--warn-bg);
+      color: var(--warn-text);
+      font-weight: 700;
+      font-size: 17px;
+      padding: 6px 12px;
+      border-radius: 10px;
+      margin-bottom: 10px;
+    }
+
+    .next-med-time {
+      font-size: 56px;
+      font-weight: 700;
+      line-height: 1;
+      letter-spacing: -1px;
+      margin: 4px 0 12px;
+    }
+
+    .med-visual-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 8px;
+    }
+
+    .next-med-name {
+      font-size: 28px;
+      font-weight: 700;
+      margin: 0;
+      line-height: 1.2;
+    }
+
+    .next-med-dose {
+      font-size: 21px;
+      color: var(--text-muted);
+      margin: 6px 0 20px;
+    }
+
+    /* Ilustrações Visuais de Medicamentos */
+    .pill-graphic {
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .pill-capsule {
+      width: 52px;
+      height: 24px;
+      border-radius: 14px;
+      border: 2.5px solid var(--text-main);
+    }
+
+    .pill-round {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 2.5px solid var(--text-main);
+      position: relative;
+    }
+
+    .pill-round::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 4px;
+      right: 4px;
+      height: 2px;
+      background-color: rgba(0, 0, 0, 0.35);
+      transform: translateY(-50%);
+    }
+
+    .pill-drops {
+      width: 38px;
+      height: 38px;
+      border-radius: 50% 50% 50% 8px;
+      transform: rotate(-45deg);
+      border: 2.5px solid var(--text-main);
+    }
+
+    /* ==========================================================================
+       6. BOTÕES ACESSÍVEIS (ALVOS DE TOQUE >= 56PX)
+       ========================================================================== */
+    button {
+      font-family: inherit;
+    }
+
+    .btn-primary {
+      width: 100%;
+      min-height: 68px;
+      border-radius: 16px;
+      border: none;
+      background-color: var(--primary);
+      color: var(--primary-text);
+      font-size: 25px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      cursor: pointer;
+      transition: background-color 0.15s ease, transform 0.1s ease;
+    }
+
+    .btn-primary:hover {
+      background-color: var(--primary-hover);
+    }
+
+    .btn-primary:active {
+      transform: scale(0.98);
+    }
+
+    .btn-secondary {
+      width: 100%;
+      min-height: 58px;
+      border-radius: 14px;
+      border: 2px solid var(--text-main);
+      background-color: var(--bg-card);
+      color: var(--text-main);
+      font-size: 20px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+
+    .btn-secondary:active {
+      transform: scale(0.98);
+    }
+
+    .btn-danger-outline {
+      min-height: 48px;
+      padding: 8px 14px;
+      border-radius: 12px;
+      border: 2px solid var(--danger);
+      background-color: var(--danger-bg);
+      color: var(--danger);
+      font-size: 17px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* ==========================================================================
+       7. LISTAS DE MEDICAMENTOS E CONSULTAS
+       ========================================================================== */
+    .med-item {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 16px;
+      cursor: pointer;
+      transition: opacity 0.2s ease, border-color 0.2s ease;
+    }
+
+    .med-item.done {
+      opacity: 0.72;
+      background-color: var(--bg-subtle);
+    }
+
+    .med-item.done .med-item-name {
+      text-decoration: line-through;
+    }
+
+    .med-item-time {
+      font-size: 24px;
+      font-weight: 700;
+      min-width: 72px;
+    }
+
+    .med-item-body {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .med-item-name {
+      font-size: 22px;
+      font-weight: 700;
+      display: block;
+    }
+
+    .med-item-desc {
+      font-size: 18px;
+      color: var(--text-muted);
+      display: block;
+      margin-top: 2px;
+    }
+
+    .check-box {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      border: 3px solid var(--primary);
+      background-color: var(--bg-card);
+      color: var(--primary-text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .med-item.done .check-box {
+      background-color: var(--primary);
+    }
+
+    .item-delete-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border-color);
+      background: transparent;
+      color: var(--danger);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    /* Cartão de Consulta */
+    .appt-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+    }
+
+    .date-badge {
+      background-color: var(--text-main);
+      color: var(--bg-card);
+      border-radius: 14px;
+      padding: 10px 12px;
+      text-align: center;
+      min-width: 78px;
+      flex-shrink: 0;
+    }
+
+    .date-badge b {
+      display: block;
+      font-size: 32px;
+      line-height: 1;
+    }
+
+    .date-badge span {
+      display: block;
+      font-size: 16px;
+      margin-top: 4px;
+      text-transform: lowercase;
+    }
+
+    .appt-body {
+      flex: 1;
+    }
+
+    .appt-title {
+      font-size: 23px;
+      font-weight: 700;
+      margin: 0 0 4px;
+    }
+
+    .appt-meta {
+      font-size: 19px;
+      color: var(--text-muted);
+      margin: 0;
+    }
+
+    .alert-banner {
+      background-color: var(--warn-bg);
+      color: var(--warn-text);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 18px;
+      font-weight: 700;
+      margin-top: 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* ==========================================================================
+       8. ABA FAMÍLIA E FORMULÁRIOS ACESSÍVEIS
+       ========================================================================== */
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      font-size: 22px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .switch-row input[type="checkbox"] {
+      width: 36px;
+      height: 36px;
+      accent-color: var(--primary);
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    .tolerance-group {
+      display: flex;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .tolerance-group button {
+      flex: 1;
+      min-height: 58px;
+      border-radius: 14px;
+      border: 2px solid var(--border-color);
+      background-color: var(--bg-card);
+      color: var(--text-main);
+      font-size: 19px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .tolerance-group button[aria-pressed="true"] {
+      border-color: var(--primary);
+      background-color: var(--primary);
+      color: var(--primary-text);
+    }
+
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 19px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .form-input, .form-select {
+      width: 100%;
+      min-height: 56px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 2px solid var(--border-color);
+      background-color: var(--bg-app);
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 20px;
+    }
+
+    /* ==========================================================================
+       9. NAVEGAÇÃO INFERIOR FIXA
+       ========================================================================== */
+    .app-nav {
+      display: flex;
+      border-top: 2px solid var(--border-color);
+      background-color: var(--bg-card);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    .app-nav [role="tab"] {
+      flex: 1;
+      min-height: 76px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 18px;
+      font-weight: 700;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      cursor: pointer;
+      position: relative;
+    }
+
+    .app-nav [role="tab"][aria-selected="true"] {
+      color: var(--primary);
+    }
+
+    .app-nav [role="tab"][aria-selected="true"]::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 12%;
+      right: 12%;
+      height: 5px;
+      background-color: var(--primary);
+      border-radius: 0 0 6px 6px;
+    }
+
+    /* ==========================================================================
+       10. OVERLAY DE ALARME EM TELA CHEIA E MODAIS
+       ========================================================================== */
+    .alarm-overlay {
+      position: absolute;
+      inset: 0;
+      background-color: var(--primary);
+      color: var(--primary-text);
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      padding: 28px 24px;
+      gap: 18px;
+      z-index: 50;
+      text-align: center;
+    }
+
+    .alarm-overlay.active {
+      display: flex;
+    }
+
+    .alarm-pulse {
+      width: 88px;
+      height: 88px;
+      border-radius: 50%;
+      background-color: rgba(255, 255, 255, 0.2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 6px;
+      animation: pulseRing 1.4s infinite;
+    }
+
+    @keyframes pulseRing {
+      0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.5); }
+      70% { transform: scale(1.05); box-shadow: 0 0 0 22px rgba(255, 255, 255, 0); }
+      100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(255, 255, 255, 0); }
+    }
+
+    .alarm-overlay h2 {
+      font-size: 38px;
+      margin: 0;
+      line-height: 1.1;
+    }
+
+    .alarm-overlay p {
+      font-size: 25px;
+      margin: 0 0 12px;
+      line-height: 1.3;
+    }
+
+    .alarm-btn-confirm {
+      min-height: 80px;
+      border-radius: 18px;
+      border: none;
+      background-color: var(--primary-text);
+      color: var(--primary);
+      font-size: 30px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .alarm-btn-snooze {
+      min-height: 64px;
+      border-radius: 16px;
+      border: 3px solid var(--primary-text);
+      background-color: transparent;
+      color: var(--primary-text);
+      font-size: 22px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* Modais Acessíveis */
+    .modal-backdrop {
+      position: absolute;
+      inset: 0;
+      background-color: rgba(7, 14, 22, 0.72);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 40;
+      padding: 16px;
+    }
+
+    @media (min-width: 520px) {
+      .modal-backdrop {
+        align-items: center;
+      }
+    }
+
+    .modal-backdrop.active {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-height: 90%;
+      overflow-y: auto;
+      background-color: var(--bg-card);
+      border: 2px solid var(--border-color);
+      border-radius: 24px;
+      padding: 24px 20px;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .modal-title {
+      font-size: 24px;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    /* Toast de Feedback Visual */
+    .toast {
+      position: absolute;
+      bottom: 92px;
+      left: 20px;
+      right: 20px;
+      background-color: var(--text-main);
+      color: var(--bg-card);
+      padding: 14px 18px;
+      border-radius: 14px;
+      font-size: 19px;
+      font-weight: 700;
+      text-align: center;
+      z-index: 30;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(10px);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .helper-note {
+      font-size: 17px;
+      color: var(--text-muted);
+      text-align: center;
+      margin: 12px 0 0;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-shell">
+    <!-- CABEÇALHO DINÂMICO -->
+    <header class="app-header">
+      <div class="header-info">
+        <p class="header-date" id="current-date">Carregando data...</p>
+        <p class="header-greeting" id="greeting-text">Bom dia, Dona Maria</p>
+        <h1 class="header-title" id="page-title">Seu próximo remédio</h1>
+      </div>
+
+      <div class="header-actions">
+        <!-- Botão Alternar Tema Claro/Escuro -->
+        <button type="button" class="icon-btn" id="btn-theme" aria-label="Alternar modo claro e escuro" title="Alternar tema">
+          <svg id="icon-theme" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+        </button>
+
+        <!-- Botão Personalizar Nomes -->
+        <button type="button" class="icon-btn" id="btn-profile" aria-label="Configurar seu nome e do cuidador" title="Personalizar nomes">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path>
+            <circle cx="12" cy="7" r="4"></circle>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- ÁREA PRINCIPAL DAS ABAS -->
+    <main class="app-main">
+
+      <!-- ================================================================
+           ABA 1: HOJE
+           ================================================================ -->
+      <section class="tab-panel active" id="panel-hoje" role="tabpanel" aria-labelledby="tab-hoje">
+        <!-- Progresso Diário -->
+        <div class="card progress-card" aria-live="polite">
+          <div class="progress-header">
+            <span>Progresso de hoje</span>
+            <span id="progress-label">0 de 3 tomados</span>
+          </div>
+          <div class="progress-track" role="progressbar" id="progress-bar-role" aria-valuemin="0" aria-valuemax="3" aria-valuenow="0">
+            <div class="progress-fill" id="progress-fill" style="width: 0%;"></div>
+          </div>
+        </div>
+
+        <!-- Cartão de Destaque do Próximo Remédio -->
+        <div class="card" id="next-med-card" aria-live="polite"></div>
+
+        <!-- Botão para Testar o Alarme Sonoro/Visual -->
+        <button type="button" class="btn-secondary" id="btn-test-alarm">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+            <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+          </svg>
+          Testar aviso sonoro
+        </button>
+      </section>
+
+      <!-- ================================================================
+           ABA 2: REMÉDIOS
+           ================================================================ -->
+      <section class="tab-panel" id="panel-rem" role="tabpanel" aria-labelledby="tab-rem">
+        <button type="button" class="btn-primary" id="btn-open-med-modal" style="margin-bottom: 16px;">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+          Novo Remédio
+        </button>
+
+        <div id="med-list-container"></div>
+
+        <button type="button" class="btn-secondary" id="btn-reset-day">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+            <path d="M3 3v5h5"></path>
+          </svg>
+          Desmarcar todos (novo dia)
+        </button>
+      </section>
+
+      <!-- ================================================================
+           ABA 3: CONSULTAS
+           ================================================================ -->
+      <section class="tab-panel" id="panel-con" role="tabpanel" aria-labelledby="tab-con">
+        <button type="button" class="btn-primary" id="btn-open-appt-modal" style="margin-bottom: 16px;">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+          Adicionar Consulta
+        </button>
+
+        <div id="appt-list-container"></div>
+      </section>
+
+      <!-- ================================================================
+           ABA 4: FAMÍLIA / CUIDADOR
+           ================================================================ -->
+      <section class="tab-panel" id="panel-fam" role="tabpanel" aria-labelledby="tab-fam">
+        <div class="card">
+          <label class="switch-row" for="fam-enabled">
+            <span id="fam-switch-label">Avisar a Ana se eu esquecer</span>
+            <input type="checkbox" id="fam-enabled" checked>
+          </label>
+
+          <p class="next-med-dose" style="margin: 14px 0 0;" id="fam-status-desc"></p>
+
+          <p class="form-label" style="margin-top: 18px;">Esperar quanto tempo antes de avisar?</p>
+          <div class="tolerance-group" role="group" aria-label="Tempo de tolerância antes de avisar familiar">
+            <button type="button" aria-pressed="false" data-min="30">30 min</button>
+            <button type="button" aria-pressed="true" data-min="60">1 hora</button>
+            <button type="button" aria-pressed="false" data-min="120">2 horas</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="form-group">
+            <label class="form-label" for="caregiver-phone">WhatsApp do cuidador (opcional)</label>
+            <input type="tel" class="form-input" id="caregiver-phone" placeholder="Ex: (11) 99999-9999">
+          </div>
+
+          <button type="button" class="btn-secondary" id="btn-test-whatsapp" style="margin-top: 4px;">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
+            </svg>
+            Enviar mensagem de teste
+          </button>
+        </div>
+
+        <div class="alert-banner">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+          </svg>
+          <span id="privacy-note">Você decide quem recebe o aviso. Só a Ana vê.</span>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- NAVEGAÇÃO INFERIOR FIXA (4 ABAS) -->
+    <nav class="app-nav" role="tablist" aria-label="Menu principal">
+      <button type="button" role="tab" id="tab-hoje" aria-selected="true" aria-controls="panel-hoje" data-tab="hoje">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"></circle>
+          <polyline points="12 6 12 12 16 14"></polyline>
+        </svg>
+        <span>Hoje</span>
+      </button>
+
+      <button type="button" role="tab" id="tab-rem" aria-selected="false" aria-controls="panel-rem" data-tab="rem">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"></path>
+          <path d="m8.5 8.5 7 7"></path>
+        </svg>
+        <span>Remédios</span>
+      </button>
+
+      <button type="button" role="tab" id="tab-con" aria-selected="false" aria-controls="panel-con" data-tab="con">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+          <line x1="16" y1="2" x2="16" y2="6"></line>
+          <line x1="8" y1="2" x2="8" y2="6"></line>
+          <line x1="3" y1="10" x2="21" y2="10"></line>
+        </svg>
+        <span>Consultas</span>
+      </button>
+
+      <button type="button" role="tab" id="tab-fam" aria-selected="false" aria-controls="panel-fam" data-tab="fam">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+          <circle cx="9" cy="7" r="4"></circle>
+          <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+          <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+        </svg>
+        <span>Família</span>
+      </button>
+    </nav>
+
+    <!-- ==================================================================
+         TELA DE ALARME EM TELA CHEIA
+         ================================================================== -->
+    <div class="alarm-overlay" id="alarm-overlay" role="alertdialog" aria-modal="true" aria-labelledby="alarm-title">
+      <div class="alarm-pulse" aria-hidden="true">
+        <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+          <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+        </svg>
+      </div>
+      <h2 id="alarm-title">Hora do remédio</h2>
+      <p id="alarm-desc">08:00 — Losartana, 50 mg</p>
+      <button type="button" class="alarm-btn-confirm" id="btn-alarm-confirm">Tomei agora</button>
+      <button type="button" class="alarm-btn-snooze" id="btn-alarm-snooze">Adiar 10 minutos</button>
+    </div>
+
+    <!-- ==================================================================
+         MODAL 1: CADASTRAR NOVO REMÉDIO
+         ================================================================== -->
+    <div class="modal-backdrop" id="modal-med" role="dialog" aria-modal="true" aria-labelledby="modal-med-title">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2 class="modal-title" id="modal-med-title">Novo Remédio</h2>
+          <button type="button" class="icon-btn" data-close-modal="modal-med" aria-label="Fechar janela">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+          </button>
+        </div>
+
+        <form id="form-med">
+          <div class="form-group">
+            <label class="form-label" for="med-time">Horário</label>
+            <input type="time" class="form-input" id="med-time" required value="14:00">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="med-name">Nome do remédio</label>
+            <input type="text" class="form-input" id="med-name" placeholder="Ex: Vitamina D" required>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="med-dose">Dosagem e instrução</label>
+            <input type="text" class="form-input" id="med-dose" placeholder="Ex: 1 cápsula após o almoço" required>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="med-shape">Formato e cor visual</label>
+            <select class="form-select" id="med-shape">
+              <option value="capsule-blue">Cápsula Azul e Branca</option>
+              <option value="round-white">Comprimido Redondo Branco</option>
+              <option value="round-yellow">Comprimido Redondo Amarelo</option>
+              <option value="capsule-orange">Cápsula Laranja</option>
+              <option value="drops-teal">Gotas / Líquido</option>
+            </select>
+          </div>
+
+          <button type="submit" class="btn-primary">Salvar Remédio</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- ==================================================================
+         MODAL 2: ADICIONAR CONSULTA OU EXAME
+         ================================================================== -->
+    <div class="modal-backdrop" id="modal-appt" role="dialog" aria-modal="true" aria-labelledby="modal-appt-title">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2 class="modal-title" id="modal-appt-title">Nova Consulta ou Exame</h2>
+          <button type="button" class="icon-btn" data-close-modal="modal-appt" aria-label="Fechar janela">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+          </button>
+        </div>
+
+        <form id="form-appt">
+          <div class="form-group">
+            <label class="form-label" for="appt-title">Especialidade ou Exame</label>
+            <input type="text" class="form-input" id="appt-title" placeholder="Ex: Oftalmologista" required>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="appt-doctor">Médico ou Clínica</label>
+            <input type="text" class="form-input" id="appt-doctor" placeholder="Ex: Dra. Helena — Clínica Central" required>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="appt-date">Data</label>
+            <input type="date" class="form-input" id="appt-date" required>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="appt-time">Horário</label>
+            <input type="time" class="form-input" id="appt-time" required value="09:30">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="appt-note">Lembrete de preparo (opcional)</label>
+            <input type="text" class="form-input" id="appt-note" placeholder="Ex: Levar exames anteriores ou jejum de 8h">
+          </div>
+
+          <button type="submit" class="btn-primary">Salvar Consulta</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- ==================================================================
+         MODAL 3: PERSONALIZAR NOMES (USUÁRIO E CUIDADOR)
+         ================================================================== -->
+    <div class="modal-backdrop" id="modal-profile" role="dialog" aria-modal="true" aria-labelledby="modal-profile-title">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2 class="modal-title" id="modal-profile-title">Personalizar Nomes</h2>
+          <button type="button" class="icon-btn" data-close-modal="modal-profile" aria-label="Fechar janela">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+          </button>
+        </div>
+
+        <form id="form-profile">
+          <div class="form-group">
+            <label class="form-label" for="input-user-name">Como devemos chamar você?</label>
+            <input type="text" class="form-input" id="input-user-name" required>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="input-caregiver-name">Nome do familiar ou cuidador</label>
+            <input type="text" class="form-input" id="input-caregiver-name" required>
+          </div>
+
+          <button type="submit" class="btn-primary">Salvar Alterações</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- NOTIFICAÇÃO FLUTUANTE (TOAST) -->
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </div>
+
+  <script>
+    /**
+     * HORA CERTA — Assistente Acessível de Saúde e Medicamentos
+     * Arquitetura modular em JavaScript puro com persistência em localStorage.
+     */
+    (function () {
+      "use strict";
+
+      const STORAGE_KEY = "hora_certa_app_v1";
+
+      // Dados iniciais de exemplo para a primeira execução
+      const DEFAULT_STATE = {
+        userName: "Dona Maria",
+        caregiverName: "Ana",
+        caregiverPhone: "",
+        familyAlertEnabled: true,
+        toleranceMinutes: 60,
+        theme: "auto", // 'auto' | 'light' | 'dark'
+        medications: [
+          {
+            id: "med-1",
+            time: "08:00",
+            name: "Losartana",
+            dose: "50 mg — 1 comprimido com água",
+            shape: "capsule-blue",
+            taken: false
+          },
+          {
+            id: "med-2",
+            time: "12:00",
+            name: "Metformina",
+            dose: "850 mg — logo depois do almoço",
+            shape: "round-white",
+            taken: false
+          },
+          {
+            id: "med-3",
+            time: "20:00",
+            name: "Sinvastatina",
+            dose: "20 mg — 1 comprimido antes de dormir",
+            shape: "round-yellow",
+            taken: false
+          }
+        ],
+        appointments: [
+          {
+            id: "appt-1",
+            title: "Cardiologista",
+            doctor: "Dr. Paulo",
+            date: "2026-12-03",
+            time: "14:30",
+            note: "Aviso um dia antes e na manhã da consulta."
+          },
+          {
+            id: "appt-2",
+            title: "Exame de sangue",
+            doctor: "Laboratório Central",
+            date: "2026-12-10",
+            time: "07:00",
+            note: "Importante: comparecer em jejum de 8 horas."
+          }
+        ]
+      };
+
+      let state = loadState();
+      let activeTab = "hoje";
+      let toastTimer = null;
+
+      const TAB_TITLES = {
+        hoje: "Seu próximo remédio",
+        rem: "Remédios de hoje",
+        con: "Suas consultas",
+        fam: "Família e avisos"
+      };
+
+      /* ======================================================================
+         1. PERSISTÊNCIA DE DADOS (LOCALSTORAGE)
+         ====================================================================== */
+      function loadState() {
+        try {
+          const saved = localStorage.getItem(STORAGE_KEY);
+          if (saved) {
+            return Object.assign({}, DEFAULT_STATE, JSON.parse(saved));
+          }
+        } catch (err) {
+          console.warn("Não foi possível ler o localStorage:", err);
+        }
+        return JSON.parse(JSON.stringify(DEFAULT_STATE));
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          console.warn("Não foi possível salvar no localStorage:", err);
+        }
+      }
+
+      /* ======================================================================
+         2. UTILITÁRIOS DE DATA, SAUDAÇÃO E FEEDBACK SONORO/TÁTIL
+         ====================================================================== */
+      function updateHeaderGreeting() {
+        const now = new Date();
+        const hour = now.getHours();
+
+        let greeting = "Bom dia";
+        if (hour >= 12 && hour < 18) {
+          greeting = "Boa tarde";
+        } else if (hour >= 18 || hour < 5) {
+          greeting = "Boa noite";
+        }
+
+        const dateFormatter = new Intl.DateTimeFormat("pt-BR", {
+          weekday: "long",
+          day: "numeric",
+          month: "long"
+        });
+
+        document.getElementById("current-date").textContent = dateFormatter.format(now);
+        document.getElementById("greeting-text").textContent = `${greeting}, ${state.userName}`;
+      }
+
+      function showToast(message) {
+        const toastEl = document.getElementById("toast");
+        toastEl.textContent = message;
+        toastEl.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastEl.classList.remove("show");
+        }, 3200);
+      }
+
+      function playGentleAlarmSound() {
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          const ctx = new AudioCtx();
+          // Sequência melódica suave de 3 toques
+          const notes = [587.33, 783.99, 880.0]; // Ré5, Sol5, Lá5
+          notes.forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = "sine";
+            osc.frequency.value = freq;
+
+            const startTime = ctx.currentTime + idx * 0.28;
+            gain.gain.setValueAtTime(0.001, startTime);
+            gain.gain.exponentialRampToValueAtTime(0.22, startTime + 0.04);
+            gain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.25);
+
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(startTime);
+            osc.stop(startTime + 0.26);
+          });
+        } catch (e) {
+          // Ignora bloqueio de áudio automático se ocorrer
+        }
+
+        if (navigator.vibrate) {
+          try {
+            navigator.vibrate([250, 120, 250]);
+          } catch (e) {}
+        }
+      }
+
+      function renderPillGraphic(shape) {
+        const styles = {
+          "capsule-blue": {
+            cls: "pill-capsule",
+            bg: "linear-gradient(90deg, #F1F5F9 50%, #2563EB 50%)"
+          },
+          "capsule-orange": {
+            cls: "pill-capsule",
+            bg: "linear-gradient(90deg, #FEF3C7 50%, #EA580C 50%)"
+          },
+          "round-white": {
+            cls: "pill-round",
+            bg: "#F8FAFC"
+          },
+          "round-yellow": {
+            cls: "pill-round",
+            bg: "#FACC15"
+          },
+          "drops-teal": {
+            cls: "pill-drops",
+            bg: "#0D9488"
+          }
+        };
+
+        const chosen = styles[shape] || styles["capsule-blue"];
+        return `<span class="pill-graphic" aria-hidden="true"><span class="${chosen.cls}" style="background:${chosen.bg};"></span></span>`;
+      }
+
+      /* ======================================================================
+         3. RENDERIZAÇÃO DAS ABAS
+         ====================================================================== */
+      function getSortedMedications() {
+        return [...state.medications].sort((a, b) => a.time.localeCompare(b.time));
+      }
+
+      function getNextPendingMedication() {
+        return getSortedMedications().find((med) => !med.taken) || null;
+      }
+
+      function renderTodayTab() {
+        const sorted = getSortedMedications();
+        const total = sorted.length;
+        const takenCount = sorted.filter((m) => m.taken).length;
+        const pct = total > 0 ? Math.round((takenCount / total) * 100) : 0;
+
+        // Atualiza barra de progresso
+        document.getElementById("progress-label").textContent = `${takenCount} de ${total} tomados`;
+        document.getElementById("progress-fill").style.width = `${pct}%`;
+        const barRole = document.getElementById("progress-bar-role");
+        barRole.setAttribute("aria-valuemax", String(total));
+        barRole.setAttribute("aria-valuenow", String(takenCount));
+
+        // Atualiza cartão principal do próximo medicamento
+        const nextMed = getNextPendingMedication();
+        const cardEl = document.getElementById("next-med-card");
+        const testBtn = document.getElementById("btn-test-alarm");
+
+        if (nextMed) {
+          cardEl.innerHTML = `
+            <span class="next-med-badge">Próximo horário</span>
+            <div class="next-med-time">${escapeHtml(nextMed.time)}</div>
+            <div class="med-visual-row">
+              ${renderPillGraphic(nextMed.shape)}
+              <h2 class="next-med-name">${escapeHtml(nextMed.name)}</h2>
+            </div>
+            <p class="next-med-dose">${escapeHtml(nextMed.dose)}</p>
+            <button type="button" class="btn-primary" id="btn-take-next">
+              <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="20 6 9 17 4 12"></polyline>
+              </svg>
+              Tomei
+            </button>
+          `;
+
+          document.getElementById("btn-take-next").onclick = () => {
+            toggleMedicationStatus(nextMed.id, true);
+          };
+          testBtn.style.display = "inline-flex";
+        } else if (total === 0) {
+          cardEl.innerHTML = `
+            <h2 class="next-med-name">Nenhum remédio cadastrado</h2>
+            <p class="next-med-dose">Toque na aba <strong>Remédios</strong> abaixo para adicionar seus medicamentos.</p>
+          `;
+          testBtn.style.display = "none";
+        } else {
+          const firstTomorrow = sorted[0];
+          cardEl.innerHTML = `
+            <div class="med-visual-row">
+              <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                <polyline points="22 4 12 14.01 9 11.01"></polyline>
+              </svg>
+              <h2 class="next-med-name">Tudo certo por hoje!</h2>
+            </div>
+            <p class="next-med-dose" style="margin-bottom: 0;">
+              Parabéns, ${escapeHtml(state.userName)}! Você tomou todos os remédios de hoje. Amanhã o primeiro será às <strong>${escapeHtml(firstTomorrow.time)}</strong> (${escapeHtml(firstTomorrow.name)}).
+            </p>
+          `;
+          testBtn.style.display = "none";
+        }
+      }
+
+      function renderMedicationsTab() {
+        const container = document.getElementById("med-list-container");
+        const sorted = getSortedMedications();
+
+        if (sorted.length === 0) {
+          container.innerHTML = `<div class="card"><p class="next-med-dose" style="margin:0;">Sua lista de remédios está vazia. Toque em <strong>+ Novo Remédio</strong> acima.</p></div>`;
+          return;
+        }
+
+        container.innerHTML = sorted.map((med) => `
+          <div class="card med-item ${med.taken ? "done" : ""}" data-med-id="${med.id}">
+            <span class="med-item-time">${escapeHtml(med.time)}</span>
+            ${renderPillGraphic(med.shape)}
+            <div class="med-item-body">
+              <strong class="med-item-name">${escapeHtml(med.name)}</strong>
+              <span class="med-item-desc">${escapeHtml(med.dose)}</span>
+            </div>
+            <button type="button" class="check-box" aria-label="${med.taken ? "Desmarcar" : "Marcar"} ${escapeHtml(med.name)} como tomado" aria-pressed="${med.taken}">
+              ${med.taken ? `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>` : ""}
+            </button>
+            <button type="button" class="item-delete-btn" data-delete-med="${med.id}" aria-label="Excluir ${escapeHtml(med.name)}" title="Excluir remédio">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+            </button>
+          </div>
+        `).join("");
+
+        // Eventos para marcar/desmarcar e excluir
+        container.querySelectorAll(".med-item").forEach((row) => {
+          row.addEventListener("click", (e) => {
+            if (e.target.closest("[data-delete-med]")) return;
+            const id = row.getAttribute("data-med-id");
+            const med = state.medications.find((m) => m.id === id);
+            if (med) {
+              toggleMedicationStatus(id, !med.taken);
+            }
+          });
+        });
+
+        container.querySelectorAll("[data-delete-med]").forEach((btn) => {
+          btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const id = btn.getAttribute("data-delete-med");
+            state.medications = state.medications.filter((m) => m.id !== id);
+            saveState();
+            renderAll();
+            showToast("Remédio removido da lista.");
+          });
+        });
+      }
+
+      function renderAppointmentsTab() {
+        const container = document.getElementById("appt-list-container");
+        const sorted = [...state.appointments].sort((a, b) => a.date.localeCompare(b.date));
+
+        if (sorted.length === 0) {
+          container.innerHTML = `<div class="card"><p class="next-med-dose" style="margin:0;">Nenhuma consulta agendada. Toque em <strong>+ Adicionar Consulta</strong> acima.</p></div>`;
+          return;
+        }
+
+        const monthsShort = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+        const weekdaysShort = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+
+        container.innerHTML = sorted.map((appt) => {
+          const [y, m, d] = appt.date.split("-").map(Number);
+          const dt = new Date(y, m - 1, d);
+          const dayStr = String(d).padStart(2, "0");
+          const monthStr = monthsShort[m - 1] || "";
+          const weekStr = weekdaysShort[dt.getDay()] || "";
+
+          return `
+            <div class="card">
+              <div class="appt-item">
+                <div class="date-badge" aria-label="Dia ${dayStr} de ${monthStr}">
+                  <b>${dayStr}</b>
+                  <span>${monthStr}, ${weekStr}</span>
+                </div>
+                <div class="appt-body">
+                  <h3 class="appt-title">${escapeHtml(appt.title)}</h3>
+                  <p class="appt-meta">${escapeHtml(appt.doctor)} • às <strong>${escapeHtml(appt.time)}</strong></p>
+                </div>
+                <button type="button" class="item-delete-btn" data-delete-appt="${appt.id}" aria-label="Remover consulta de ${escapeHtml(appt.title)}" title="Remover consulta">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                </button>
+              </div>
+              ${appt.note ? `
+                <div class="alert-banner">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+                  <span>${escapeHtml(appt.note)}</span>
+                </div>
+              ` : ""}
+            </div>
+          `;
+        }).join("");
+
+        container.querySelectorAll("[data-delete-appt]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const id = btn.getAttribute("data-delete-appt");
+            state.appointments = state.appointments.filter((a) => a.id !== id);
+            saveState();
+            renderAppointmentsTab();
+            showToast("Consulta removida.");
+          });
+        });
+      }
+
+      function renderFamilyTab() {
+        const checkbox = document.getElementById("fam-enabled");
+        checkbox.checked = state.familyAlertEnabled;
+
+        document.getElementById("fam-switch-label").textContent = `Avisar ${state.caregiverName} se eu esquecer`;
+        document.getElementById("privacy-note").textContent = `Você decide quem recebe o aviso. Só ${state.caregiverName} vê.`;
+        document.getElementById("caregiver-phone").value = state.caregiverPhone || "";
+
+        const timeLabel = state.toleranceMinutes === 30 ? "30 minutos" : state.toleranceMinutes === 120 ? "2 horas" : "1 hora";
+        document.getElementById("fam-status-desc").textContent = state.familyAlertEnabled
+          ? `Se você não marcar “Tomei” em ${timeLabel}, ${state.caregiverName} recebe um aviso carinhoso.`
+          : "Nenhum aviso será enviado para sua família.";
+
+        document.querySelectorAll(".tolerance-group button").forEach((btn) => {
+          const mins = Number(btn.getAttribute("data-min"));
+          btn.setAttribute("aria-pressed", String(mins === state.toleranceMinutes));
+        });
+      }
+
+      function renderAll() {
+        updateHeaderGreeting();
+        renderTodayTab();
+        renderMedicationsTab();
+        renderAppointmentsTab();
+        renderFamilyTab();
+      }
+
+      /* ======================================================================
+         4. AÇÕES E INTERAÇÕES DO USUÁRIO
+         ====================================================================== */
+      function toggleMedicationStatus(id, takenValue) {
+        const med = state.medications.find((m) => m.id === id);
+        if (!med) return;
+        med.taken = takenValue;
+        saveState();
+        renderAll();
+
+        if (takenValue) {
+          showToast(`Muito bem! ${med.name} marcado como tomado.`);
+        } else {
+          showToast(`${med.name} desmarcado.`);
+        }
+      }
+
+      function switchTab(tabKey) {
+        activeTab = tabKey;
+
+        document.querySelectorAll(".tab-panel").forEach((panel) => {
+          panel.classList.toggle("active", panel.id === `panel-${tabKey}`);
+        });
+
+        document.querySelectorAll('.app-nav [role="tab"]').forEach((tabBtn) => {
+          const isSelected = tabBtn.getAttribute("data-tab") === tabKey;
+          tabBtn.setAttribute("aria-selected", String(isSelected));
+        });
+
+        document.getElementById("page-title").textContent = TAB_TITLES[tabKey];
+      }
+
+      function applyTheme(themeName) {
+        state.theme = themeName;
+        if (themeName === "auto") {
+          document.documentElement.removeAttribute("data-theme");
+        } else {
+          document.documentElement.setAttribute("data-theme", themeName);
+        }
+        saveState();
+      }
+
+      function openModal(modalId) {
+        document.getElementById(modalId).classList.add("active");
+      }
+
+      function closeModal(modalId) {
+        document.getElementById(modalId).classList.remove("active");
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      /* ======================================================================
+         5. INICIALIZAÇÃO DE EVENTOS
+         ====================================================================== */
+      function bindEvents() {
+        // Navegação entre abas
+        document.querySelectorAll('.app-nav [role="tab"]').forEach((btn) => {
+          btn.addEventListener("click", () => {
+            switchTab(btn.getAttribute("data-tab"));
+          });
+        });
+
+        // Alternância de tema Claro / Escuro
+        document.getElementById("btn-theme").addEventListener("click", () => {
+          const isDarkCurrently =
+            document.documentElement.getAttribute("data-theme") === "dark" ||
+            (!document.documentElement.hasAttribute("data-theme") &&
+              window.matchMedia("(prefers-color-scheme: dark)").matches);
+
+          const nextTheme = isDarkCurrently ? "light" : "dark";
+          applyTheme(nextTheme);
+          showToast(nextTheme === "dark" ? "Modo escuro ativado" : "Modo claro ativado");
+        });
+
+        // Abrir modal de perfil
+        document.getElementById("btn-profile").addEventListener("click", () => {
+          document.getElementById("input-user-name").value = state.userName;
+          document.getElementById("input-caregiver-name").value = state.caregiverName;
+          openModal("modal-profile");
+        });
+
+        // Salvar perfil
+        document.getElementById("form-profile").addEventListener("submit", (e) => {
+          e.preventDefault();
+          const uName = document.getElementById("input-user-name").value.trim();
+          const cName = document.getElementById("input-caregiver-name").value.trim();
+          if (uName) state.userName = uName;
+          if (cName) state.caregiverName = cName;
+          saveState();
+          renderAll();
+          closeModal("modal-profile");
+          showToast("Nomes atualizados com sucesso!");
+        });
+
+        // Testar alarme em tela cheia
+        document.getElementById("btn-test-alarm").addEventListener("click", () => {
+          const nextMed = getNextPendingMedication();
+          if (!nextMed) return;
+          document.getElementById("alarm-desc").textContent = `${nextMed.time} — ${nextMed.name} (${nextMed.dose})`;
+          document.getElementById("alarm-overlay").classList.add("active");
+          playGentleAlarmSound();
+        });
+
+        document.getElementById("btn-alarm-confirm").addEventListener("click", () => {
+          const nextMed = getNextPendingMedication();
+          document.getElementById("alarm-overlay").classList.remove("active");
+          if (nextMed) {
+            toggleMedicationStatus(nextMed.id, true);
+          }
+          switchTab("hoje");
+        });
+
+        document.getElementById("btn-alarm-snooze").addEventListener("click", () => {
+          document.getElementById("alarm-overlay").classList.remove("active");
+          showToast("Tudo bem! Vamos lembrar novamente em 10 minutos.");
+        });
+
+        // Modal Novo Remédio
+        document.getElementById("btn-open-med-modal").addEventListener("click", () => {
+          document.getElementById("form-med").reset();
+          document.getElementById("med-time").value = "14:00";
+          openModal("modal-med");
+        });
+
+        document.getElementById("form-med").addEventListener("submit", (e) => {
+          e.preventDefault();
+          const newMed = {
+            id: "med-" + Date.now(),
+            time: document.getElementById("med-time").value,
+            name: document.getElementById("med-name").value.trim(),
+            dose: document.getElementById("med-dose").value.trim(),
+            shape: document.getElementById("med-shape").value,
+            taken: false
+          };
+          state.medications.push(newMed);
+          saveState();
+          renderAll();
+          closeModal("modal-med");
+          showToast(`${newMed.name} adicionado!`);
+        });
+
+        // Resetar todos os remédios para um novo dia
+        document.getElementById("btn-reset-day").addEventListener("click", () => {
+          state.medications.forEach((m) => (m.taken = false));
+          saveState();
+          renderAll();
+          showToast("Todos os remédios foram desmarcados para o novo dia.");
+        });
+
+        // Modal Nova Consulta
+        document.getElementById("btn-open-appt-modal").addEventListener("click", () => {
+          document.getElementById("form-appt").reset();
+          const tomorrow = new Date(Date.now() + 86400000).toISOString().split("T")[0];
+          document.getElementById("appt-date").value = tomorrow;
+          document.getElementById("appt-time").value = "09:30";
+          openModal("modal-appt");
+        });
+
+        document.getElementById("form-appt").addEventListener("submit", (e) => {
+          e.preventDefault();
+          const newAppt = {
+            id: "appt-" + Date.now(),
+            title: document.getElementById("appt-title").value.trim(),
+            doctor: document.getElementById("appt-doctor").value.trim(),
+            date: document.getElementById("appt-date").value,
+            time: document.getElementById("appt-time").value,
+            note: document.getElementById("appt-note").value.trim()
+          };
+          state.appointments.push(newAppt);
+          saveState();
+          renderAppointmentsTab();
+          closeModal("modal-appt");
+          showToast("Consulta salva com sucesso!");
+        });
+
+        // Configurações da Aba Família
+        document.getElementById("fam-enabled").addEventListener("change", (e) => {
+          state.familyAlertEnabled = e.target.checked;
+          saveState();
+          renderFamilyTab();
+        });
+
+        document.querySelectorAll(".tolerance-group button").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.toleranceMinutes = Number(btn.getAttribute("data-min"));
+            saveState();
+            renderFamilyTab();
+          });
+        });
+
+        document.getElementById("caregiver-phone").addEventListener("input", (e) => {
+          state.caregiverPhone = e.target.value;
+          saveState();
+        });
+
+        document.getElementById("btn-test-whatsapp").addEventListener("click", () => {
+          const cleanDigits = (state.caregiverPhone || "").replace(/\D/g, "");
+          const msg = encodeURIComponent(
+            `Olá ${state.caregiverName}! Este é um aviso de teste do aplicativo Hora Certa de ${state.userName}. Está tudo funcionando por aqui!`
+          );
+
+          if (cleanDigits.length >= 10) {
+            const fullNumber = cleanDigits.startsWith("55") ? cleanDigits : "55" + cleanDigits;
+            window.open(`https://wa.me/${fullNumber}?text=${msg}`, "_blank", "noopener");
+          } else {
+            showToast(`Simulação: Aviso enviado para ${state.caregiverName}!`);
+          }
+        });
+
+        // Fechar modais pelo botão X ou clique fora
+        document.querySelectorAll("[data-close-modal]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            closeModal(btn.getAttribute("data-close-modal"));
+          });
+        });
+
+        document.querySelectorAll(".modal-backdrop").forEach((backdrop) => {
+          backdrop.addEventListener("click", (e) => {
+            if (e.target === backdrop) {
+              backdrop.classList.remove("active");
+            }
+          });
+        });
+      }
+
+      // Inicialização
+      applyTheme(state.theme);
+      bindEvents();
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
