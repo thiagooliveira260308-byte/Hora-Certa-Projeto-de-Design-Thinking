@@ -4,7 +4,7 @@
 
 Projeto individual de Design Thinking, desenvolvido desde a identificação do problema até a criação de um protótipo interativo.
 
-**Protótipo:** https://claude.ai/artifact/JMU2k6JbJXD8CdUnnTj4Ep
+**Protótipo:** Baixar arquivo hora-certa-app.html 
 
 **Arquivo do protótipo:** [`hora-certa-app.html`](hora-certa-app.html)
 
